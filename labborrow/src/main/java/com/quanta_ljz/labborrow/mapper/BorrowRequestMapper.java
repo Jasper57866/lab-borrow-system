@@ -8,6 +8,10 @@ import java.util.List;
 @Mapper
 public interface BorrowRequestMapper {
 
+    // 取消申请（改状态）
+    @Update("UPDATE borrow_request SET state = 'CANCELLED', updated_at = NOW() WHERE id = #{id}")
+    void cancelRequest(@Param("id") Long id);
+
     @Select("<script>" +
             "SELECT * FROM borrow_request " +
             "<where>" +

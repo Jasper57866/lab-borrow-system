@@ -17,6 +17,20 @@ import java.util.List;
 @RequestMapping("/api/borrow-requests")
 public class BorrowRequestController {
 
+    @PostMapping("/{id}/cancel")
+    public Result<Void> cancel(@PathVariable Long id) {
+        BorrowRequest br = borrowRequestMapper.selectById(id);
+        if (br == null) throw new BusinessException("RESOURCE_NOT_FOUND", "申请不存在");
+
+        // 状态机校验：只有待审批或已通过的才能取消
+        if (!"PENDING".equals(br.getState()) && !"APPROVED".equals(br.getState())) {
+            throw new BusinessException("INVALID_STATE_TRANSITION", "当前状态不允许取消");
+        }
+
+        borrowRequestMapper.cancelRequest(id);
+        return Result.success(null);
+    }
+
     @GetMapping
     public Result<java.util.Map<String, Object>> getAdminRequests(
             @RequestParam(required = false) String state,

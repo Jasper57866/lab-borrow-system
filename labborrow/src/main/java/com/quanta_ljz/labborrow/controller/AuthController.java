@@ -14,6 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    @PostMapping("/logout")
+    public Result<Void> logout() {
+        // JWT是无状态的，退出只需前端删除本地Token即可，后端只需返回成功
+        return Result.success(null);
+    }
+
     @Autowired
     private JwtUtil jwtUtil;
 
