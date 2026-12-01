@@ -15,6 +15,31 @@ import java.util.Map;
 @RequestMapping("/api/equipments")
 public class EquipmentController {
 
+    @PostMapping("/upload")
+    public Result<String> uploadFile(@RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        if (file.isEmpty()) {
+            throw new BusinessException("VALIDATION_FAILED", "文件不能为空");
+        }
+        try {
+            // 保存到本地电脑的 D 盘（服务器部署时改为 Linux 路径即可）
+            String originalFilename = file.getOriginalFilename();
+            String newFileName = java.util.UUID.randomUUID().toString() + "_" + originalFilename;
+            java.io.File dest = new java.io.File("D:/upload/" + newFileName);
+
+            // 如果目录不存在，先创建
+            if (!dest.getParentFile().exists()) {
+                dest.getParentFile().mkdirs();
+            }
+
+            file.transferTo(dest);
+
+            // 返回一个虚拟的访问路径（真实项目需要配静态资源映射）
+            return Result.success("/files/" + newFileName);
+        } catch (Exception e) {
+            throw new BusinessException("INTERNAL_ERROR", "文件上传失败");
+        }
+    }
+
     @PatchMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Equipment equipment) {
         // 1. 查设备是否存在

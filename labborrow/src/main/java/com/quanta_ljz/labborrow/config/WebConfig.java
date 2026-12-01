@@ -15,7 +15,8 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(authInterceptor)
-                .addPathPatterns("/api/**") // 拦截所有 /api 开头的接口
-                .excludePathPatterns("/api/auth/login"); // 但是登录接口要放行，不然没法拿 Token
+                .addPathPatterns("/api/**")
+                // 👇 把发验证码的接口也加进白名单，放行它！
+                .excludePathPatterns("/api/auth/login", "/api/auth/send-code");
     }
 }

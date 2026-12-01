@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 
 @Data
 public class BorrowRequest {
+    private Boolean overdue;
+    private Integer overdueDays;
     private Long id;
     private Long equipmentId;
     private String equipmentName;

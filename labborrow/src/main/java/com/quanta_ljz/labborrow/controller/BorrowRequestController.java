@@ -68,6 +68,27 @@ public class BorrowRequestController {
         data.put("page", page);
         data.put("size", size);
 
+        for (BorrowRequest br : list) {
+            boolean isOverdue = false;
+            int days = 0;
+
+            java.time.LocalDateTime now = java.time.LocalDateTime.now();
+            java.time.LocalDateTime deadline = br.getEndTime();
+
+            if ("BORROWED".equals(br.getState()) && now.isAfter(deadline)) {
+                // 还在借着，且超时了
+                isOverdue = true;
+                days = (int) Math.ceil((double) java.time.Duration.between(deadline, now).toMinutes() / (24 * 60));
+            } else if ("RETURNED".equals(br.getState()) && br.getReturnTime() != null && br.getReturnTime().isAfter(deadline)) {
+                // 已经还了，但还晚了
+                isOverdue = true;
+                days = (int) Math.ceil((double) java.time.Duration.between(deadline, br.getReturnTime()).toMinutes() / (24 * 60));
+            }
+
+            br.setOverdue(isOverdue);
+            br.setOverdueDays(days > 0 ? days : 0);
+        }
+
         return Result.success(data);
     }
 
@@ -131,6 +152,26 @@ public class BorrowRequestController {
 
     @PostMapping
     public Result<Void> create(@RequestBody BorrowRequest request) {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.time.LocalDateTime start = request.getStartTime();
+        java.time.LocalDateTime end = request.getEndTime();
+
+        // 1. 校验结束时间必须晚于开始时间
+        if (end.isBefore(start) || end.isEqual(start)) {
+            throw new BusinessException("INVALID_TIME_RANGE", "结束时间必须晚于开始时间");
+        }
+
+        // 2. 校验开始时间不得早于当前时间-5分钟
+        if (start.isBefore(now.minusMinutes(5))) {
+            throw new BusinessException("INVALID_TIME_RANGE", "开始时间不能早于当前时间");
+        }
+
+        // 3. 校验时间跨度不能超过7天
+        if (java.time.Duration.between(start, end).toDays() > 7) {
+            throw new BusinessException("INVALID_TIME_RANGE", "单次借用时间跨度不能超过7天");
+        }
+
+
         // 1. 查设备
         Equipment equipment = equipmentMapper.selectById(request.getEquipmentId());
         if (equipment == null) {
