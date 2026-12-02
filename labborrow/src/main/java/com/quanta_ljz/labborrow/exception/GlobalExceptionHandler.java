@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
 @RestControllerAdvice
@@ -28,6 +30,17 @@ public class GlobalExceptionHandler {
     public Result<Void> handleDataAccessException(DataAccessException e) {
         Result<Void> body = Result.error("SERVICE_UNAVAILABLE", "数据库暂时不可用，请稍后重试");
         log.error("数据库访问异常 [{}]，请检查数据库是否启动、账号密码是否正确、网络是否可达", body.getTraceId(), e);
+        return body;
+    }
+
+    /**
+     * 路径不存在：静态资源或接口找不到时返回 404，别被下面的兜底当成服务器错误。
+     */
+    @ExceptionHandler({ NoResourceFoundException.class, NoHandlerFoundException.class })
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Void> handleNotFound(Exception e) {
+        Result<Void> body = Result.error("NOT_FOUND", "请求的资源不存在");
+        log.warn("路径不存在 [{}]: {}", body.getTraceId(), e.getMessage());
         return body;
     }
 

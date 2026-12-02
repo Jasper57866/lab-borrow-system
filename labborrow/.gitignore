@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 本地私有配置 / 日志（不要提交）###
+application-secret.properties
+*.log
